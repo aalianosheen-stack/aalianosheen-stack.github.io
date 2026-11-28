@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SehatLink Demo App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, high-trust — a working product, not a poster
+   IDEA: the village pharmacy's prescription pad + clinic stamp, made digital
+   PICTURE: the live workflow itself — patient cards, vitals, call screen, stamped e-Rx
+   COLOUR and TYPE: deep forest green field, warm cream cards, marigold accent; Figtree + Noto Nastaliq Urdu
+   LAYOUT: sticky green top bar with role switcher; list left / workspace right; stacks on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#efe8d8,#08170f);--card:light-dark(#fffaf0,#10251b);--card2:light-dark(#f6efdf,#153022);
+--ink:light-dark(#17261e,#ece6d6);--mute:light-dark(#5a6a60,#a3b2a8);--line:light-dark(#e2d7bf,#244232);
+--g:#0f3d2e;--g2:light-dark(#1d5a43,#4a9d78);--gt:light-dark(#0f3d2e,#a6dcc0);--acc:#d9a12b;
+--ok:light-dark(#1f7346,#63d295);--okb:light-dark(#e1f2e6,#123722);
+--warn:light-dark(#8a5f00,#f0c44e);--warnb:light-dark(#faefcf,#36290b);
+--high:light-dark(#b0431a,#ff9d70);--highb:light-dark(#fbe4d7,#3f200e);
+--crit:light-dark(#ad231c,#ff8077);--critb:light-dark(#fbdcd8,#461512);
+--info:light-dark(#285a80,#93c6ec);--infob:light-dark(#e1ecf5,#12283a);
+--sh:0 1px 0 var(--line),0 14px 34px -22px rgba(15,61,46,.45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.ur{font-family:"Noto Nastaliq Urdu",serif;direction:rtl;line-height:2.1;font-size:.95em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{background:var(--g);color:#f7f0de;padding:10px max(4vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand b{font-size:22px;letter-spacing:-.01em}.brand .ur{font-size:17px;color:#f2d38a}
+.brand small{display:block;font-size:12.5px;opacity:.8;line-height:1.2}
+.pill{border:0;border-radius:999px;padding:9px 14px;min-height:40px;font-weight:600;font-size:14px;display:inline-flex;gap:8px;align-items:center;background:#e4f5ea;color:#0f5a33}
+.pill i{width:9px;height:9px;border-radius:50%;background:#1ea35a;box-shadow:0 0 0 4px rgba(30,163,90,.2)}
+.pill.off{background:#fbe8c4;color:#6b4300}.pill.off i{background:#d98a00;box-shadow:0 0 0 4px rgba(217,138,0,.25)}
+.pill.sync i{animation:pulse .6s infinite alternate}
+.roles{position:sticky;top:0;z-index:20;background:light-dark(#0c3326,#071d14);display:flex;gap:6px;padding:8px max(4vw,14px);overflow-x:auto;scrollbar-width:none}
+.roles button{flex:none;border:1px solid rgba(255,255,255,.14);background:transparent;color:#e9e2cf;border-radius:12px;padding:8px 14px;min-height:48px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px}
+.roles button span.ur{font-size:12px;opacity:.75;line-height:1.4}
+.roles button[aria-current=page]{background:#fffaf0;color:var(--g);border-color:#fffaf0}
+.roles svg{width:20px;height:20px;flex:none}
+main:focus{outline:none}.skip{position:absolute;left:8px;top:-60px;z-index:70;background:var(--acc);color:#2a1d00;padding:10px 14px;border-radius:10px;font-weight:700}.skip:focus{top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+.fade{animation:fade .28s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+@keyframes pulse{to{opacity:.3}}
+.scope{display:flex;gap:10px;align-items:center;background:var(--g);color:#f7f0de;border-radius:14px;padding:10px 14px;margin-bottom:16px;flex-wrap:wrap}
+.scope svg{width:22px;height:22px;flex:none;color:var(--acc)}.scope b{font-size:15px}.scope .ur{margin-left:auto;font-size:14px;color:#f2d38a}
+.grid2{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--sh);margin-bottom:16px}
+.card h2{font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 svg{width:20px;height:20px;color:var(--g2)}
+.card h2 .ur{font-weight:400;font-size:14px;color:var(--mute);margin-left:auto}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.plist{display:flex;flex-direction:column;gap:8px}
+.pbtn{text-align:left;border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px 10px;align-items:center;min-height:64px}
+.pbtn[aria-current=true]{border-color:var(--g2);box-shadow:0 0 0 2px var(--g2) inset;background:var(--card)}
+.av{width:42px;height:42px;border-radius:50%;background:var(--g);color:#f7f0de;display:grid;place-items:center;font-weight:700;grid-row:span 2}
+.pbtn b{font-size:15.5px}.pbtn small{color:var(--mute);font-size:13px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.c-ok{background:var(--okb);color:var(--ok)}.c-warn{background:var(--warnb);color:var(--warn)}.c-high{background:var(--highb);color:var(--high)}
+.c-crit{background:var(--critb);color:var(--crit)}.c-info{background:var(--infob);color:var(--info)}.c-muted{background:var(--card2);color:var(--mute);border:1px solid var(--line)}
+.c-go{background:var(--g);color:#f7f0de}
+.btn{border:0;border-radius:12px;min-height:48px;padding:10px 18px;font-weight:700;font-size:15.5px;background:var(--g);color:#f7f0de;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s}
+.btn:active{transform:scale(.98)}.btn svg{width:20px;height:20px}
+.btn.alt{background:var(--card2);color:var(--gt);border:1px solid var(--line)}
+.btn.acc{background:var(--acc);color:#2a1d00}.btn.red{background:var(--crit);color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.wide{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600;color:var(--mute)}
+label.f span.u{font-weight:400}
+input[type=text],input[type=number],input[type=tel],select,textarea{width:100%;font-size:16px;min-height:46px;border:1px solid var(--line);background:light-dark(#fff,#0b1d14);border-radius:11px;padding:10px 12px;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+.bp{display:flex;align-items:center;gap:6px}.bp b{font-size:20px;color:var(--mute)}
+.alerts{display:grid;gap:8px;margin:12px 0}
+.alert{display:flex;gap:10px;align-items:center;border-radius:12px;padding:10px 12px;font-weight:600;font-size:14.5px;flex-wrap:wrap}
+.alert .ur{margin-left:auto;font-weight:400}
+.alert b{font-size:18px;white-space:nowrap}
+.consent{display:flex;gap:12px;align-items:flex-start;background:var(--card2);border:1px dashed var(--g2);border-radius:12px;padding:12px;margin:12px 0}
+.consent input{width:24px;height:24px;flex:none;accent-color:var(--g2);margin-top:3px}
+.consent .ur{display:block;font-size:14px}
+.ck{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height:40px}
+.ck input{width:20px;height:20px;accent-color:var(--g2)}
+.ph{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ph .av{width:56px;height:56px;font-size:20px}
+.ph h2{font-size:24px;margin:0;line-height:1.1}.ph .ur{font-size:17px;color:var(--mute)}
+.kv{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.vt{border-radius:14px;padding:10px 12px;border:1px solid var(--line);background:var(--card2)}
+.vt small{display:block;color:var(--mute);font-size:13px}.vt b{font-size:22px;white-space:nowrap}
+.vt.c-crit,.vt.c-high{border-color:currentColor}
+ul.clean{margin:6px 0;padding-left:18px}ul.clean li{margin:3px 0}
+.lock{display:flex;gap:12px;align-items:center;background:var(--card2);border:1px dashed var(--line);border-radius:14px;padding:16px;color:var(--mute)}
+.lock svg{width:34px;height:34px;flex:none;color:var(--mute)}
+.lock.bad{background:var(--critb);color:var(--crit);border-color:var(--crit)}.lock.bad svg{color:var(--crit)}
+/* call */
+.call{border-radius:18px;overflow:hidden;background:#0a1f17;color:#eee}
+.stage{position:relative;aspect-ratio:16/9;max-height:340px;width:100%;background:radial-gradient(circle at 50% 30%,#2b5b48,#0a1f17 75%);display:grid;place-items:center}
+.stage>svg.doc{height:88%;width:auto}
+.selfie{position:absolute;right:12px;bottom:12px;width:26%;aspect-ratio:4/3;border-radius:10px;background:linear-gradient(#5a4a33,#2f2618);border:2px solid rgba(255,255,255,.5);display:grid;place-items:center;font-size:12px;text-align:center;padding:4px}
+.live{position:absolute;left:12px;top:12px;background:rgba(0,0,0,.5);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700}
+.live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:6px;animation:pulse .8s infinite alternate}
+.bars{position:absolute;right:12px;top:12px;display:flex;gap:3px;align-items:flex-end;background:rgba(0,0,0,.5);padding:6px 8px;border-radius:8px}
+.bars i{width:5px;background:#7ee2a8;border-radius:2px}.bars i.o{background:rgba(255,255,255,.25)}
+.wave{display:flex;gap:5px;align-items:center;height:90px}
+.wave i{width:6px;border-radius:3px;background:#7ee2a8;animation:wv 1s ease-in-out infinite alternate}
+@keyframes wv{from{height:10px}to{height:80px}}
+.callinfo{padding:12px 14px;display:grid;gap:10px}
+.callinfo .row{justify-content:space-between}
+.sw{display:flex;gap:12px;align-items:center;background:#173a2c;border-radius:12px;padding:10px 12px;min-height:56px;cursor:pointer}
+.sw input{appearance:none;width:52px;height:30px;border-radius:999px;background:#4b5f56;position:relative;flex:none;cursor:pointer;transition:background .2s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.sw input:checked{background:var(--acc)}.sw input:checked::after{left:25px}
+.sw .ur{font-size:13px;color:#f2d38a}
+.net{font-size:13px;color:#b8d8c8}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#7ee2a8;animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+/* rx */
+.rx{background:light-dark(#fffdf7,#0d2018);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative;background-image:linear-gradient(90deg,var(--g) 0 6px,transparent 6px)}
+.rxhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding-left:8px}
+.rxhead b{font-size:18px;color:var(--gt)}.rxhead small{display:block;color:var(--mute);font-size:13px}
+.stamp{flex:none;width:112px;height:112px;border-radius:50%;border:3px double var(--ok);color:var(--ok);display:grid;place-items:center;text-align:center;font-weight:800;font-size:11.5px;line-height:1.2;transform:rotate(-8deg);background:var(--okb);padding:10px}
+.stamp svg{width:26px;height:26px;margin:0 auto}
+.stamp.bad{border-color:var(--crit);color:var(--crit);background:var(--critb)}
+.rxsec{padding:10px 0 0 8px;border-top:1px dashed var(--line);margin-top:10px;font-size:15px}
+.rxsec small{color:var(--mute)}
+.medrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.medrow:last-child{border-bottom:0}
+.sig{font-size:12.5px;color:var(--mute);word-break:break-all}
+/* doctor builder */
+.mrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) 80px auto auto 84px 44px;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card2)}
+.mrow .ck{font-size:14px;gap:4px}.mrow .ck svg{width:22px;height:22px}
+.xbtn{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.tog{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:8px 14px;min-height:44px;font-size:14px;text-align:left}
+.tog[aria-pressed=true]{background:var(--g);color:#f7f0de;border-color:var(--g)}
+.flag{border-radius:12px;padding:10px 12px;margin-bottom:8px;border-left:5px solid currentColor}
+.flag p{margin:4px 0;color:var(--ink)}.flag small{color:var(--mute)}
+.need{font-size:14px;color:var(--crit);margin:8px 0 0}
+/* patient */
+.free{display:flex;gap:12px;align-items:center;background:var(--okb);color:var(--ok);border-radius:14px;padding:12px 14px;font-weight:700;margin:12px 0}
+.free{flex-wrap:wrap}.free svg{width:28px;height:28px;flex:none}.free>span:first-of-type{flex:1 1 220px}.free .ur{margin-left:auto;font-weight:400}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.dose{border-radius:18px;padding:14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+.dose h3{margin:0;font-size:19px}.dose h3 small{color:var(--mute);font-weight:500;font-size:14px}
+.slot{display:flex;align-items:center;gap:12px;border-radius:14px;padding:10px;margin-top:10px}
+.slot svg{width:52px;height:52px;flex:none}
+.slot.am{background:light-dark(#fff1cc,#3a2d0b)}.slot.pm{background:light-dark(#e3e6f6,#1b2140)}
+.slot b{font-size:18px;display:block}.slot .ur{display:block;font-size:16px;line-height:1.9}
+.slot.offs{background:var(--card2);border:1px dashed var(--line)}.slot.offs svg{opacity:.3;filter:grayscale(1)}.slot.offs b,.slot.offs .ur{color:var(--mute);font-weight:500}
+.fu{display:flex;gap:14px;align-items:center;background:var(--g);color:#f7f0de;border-radius:18px;padding:16px;margin-top:14px;flex-wrap:wrap}
+.fu .big{font-size:26px;font-weight:800}.fu .ur{font-size:17px;color:#f2d38a}
+.fu svg{width:40px;height:40px;color:var(--acc)}
+/* growth */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--g);color:#f7f0de;border-radius:16px;padding:12px 14px}
+.stat b{display:block;font-size:30px;line-height:1.1}.stat small{opacity:.85;font-size:13px}
+.token{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--okb);color:var(--ok);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-weight:600}
+.token b{font-size:22px}
+.mini{font-size:14px;padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.mini:last-child{border:0}
+.lbl{font-weight:600;color:var(--mute);font-size:14px;margin:12px 0 6px}
+/* chat */
+#chatfab{position:fixed;right:16px;bottom:16px;z-index:40;border:0;border-radius:999px;background:var(--acc);color:#2a1d00;font-weight:800;padding:12px 18px;min-height:54px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#chatfab svg{width:24px;height:24px}
+#chat{position:fixed;right:16px;bottom:82px;z-index:45;width:min(390px,calc(100vw - 24px));height:min(580px,72vh);background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
+#chat[hidden]{display:none}
+.chd{background:var(--g);color:#f7f0de;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.chd b{font-size:16px}.chd small{display:block;opacity:.8;font-size:12.5px}.chd button{margin-left:auto;background:transparent;border:0;color:#fff;font-size:26px;width:44px;height:44px}
+.cmsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:86%;border-radius:14px;padding:9px 12px;font-size:15px}
+.m.bot{background:var(--card2);border:1px solid var(--line);align-self:flex-start}.m.me{background:var(--g);color:#f7f0de;align-self:flex-end}
+.m.crit{background:var(--critb);color:var(--crit);border-color:var(--crit);font-weight:600}
+.m .ur{display:block;font-size:14px;margin-top:2px}
+.m .btn{min-height:40px;margin-top:8px;font-size:14px;padding:6px 14px}
+.cq{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line);scrollbar-width:none}
+.cq button{flex:none;border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:6px 12px;min-height:38px;font-size:13.5px}
+#chatform{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+#chatform input{flex:1}#chatform .btn{min-height:46px;padding:8px 14px}
+/* log */
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);padding:8px}
+td{border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:top}
+td.t{white-space:nowrap;color:var(--mute)}
+.bannerok{display:flex;gap:12px;align-items:center;border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+.bannerok svg{width:26px;height:26px;flex:none}
+.toast{position:fixed;z-index:60;left:50%;bottom:20px;transform:translate(-50%,140%);background:var(--g);color:#f7f0de;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:600;z-index:50;max-width:min(92vw,520px);transition:transform .3s}
+.toast.show{transform:translate(-50%,0)}.toast.bad{background:var(--crit);color:#fff}
+.demo{font-size:12.5px;color:var(--mute);text-align:center;padding:0 16px 28px}
+.empty{color:var(--mute);text-align:center;padding:24px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.mrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mrow .xbtn{justify-self:end}}
+@media(max-width:600px){.vgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.brand small{display:none}.roles button{padding:6px 10px}.roles button span.ur{display:none}
+ .stamp{width:92px;height:92px;font-size:10px}.scope .ur{margin-left:0}.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#chatfab span{display:none}#chatfab{padding:12px 15px}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-weight:600}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#view">Skip to main content</a>
+<header class="top">
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#fffaf0"/><path d="M16 9h8v7h7v8h-7v7h-8v-7H9v-8h7z" fill="#0f3d2e"/><circle cx="29" cy="11" r="4" fill="#d9a12b"/></svg>
+    <div><b>SehatLink</b> <span class="ur">صحت لنک</span><small>Village Telemedicine Centre · <span class="ur">ٹیلی میڈیسن مرکز</span></small></div>
+  </div>
+  <button id="net" class="pill" data-act="net" aria-live="polite"><i></i><span>Online</span></button>
+</header>
+<nav class="roles" aria-label="Switch user view" id="roles"></nav>
+<main id="view" tabindex="-1"></main>
+<p class="demo">Demo with sample data: all patients, staff, clinics and PMDC numbers are fictional. Not for real clinical use. Nothing leaves this page.</p>
+<button id="chatfab" data-act="chat" aria-label="Open Sehat Saathi assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span>Ask Sehat Saathi</span></button>
+<div id="chat" hidden role="dialog" aria-label="Sehat Saathi assistant"></div>
+<div id="toast" class="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I={
+ pharm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M10 13h4M12 11v4"/><path d="M9 21v-4h6v4"/></svg>',
+ shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+ doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/><path d="M12 14v4M10 16h4"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c2.8 0 4.5 2 4.5 5"/></svg>',
+ log:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+ heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/><path d="M5 12h4l1.5-3 2 6 1.5-3H19"/></svg>',
+ video:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>',
+ up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>',
+ pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+ store:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v10h16V10"/><path d="M2 10l2-6h16l2 6z"/><path d="M10 20v-5h4v5"/></svg>',
+ sun:'<svg viewBox="0 0 48 48" aria-label="Morning"><circle cx="24" cy="24" r="10" fill="#f2a900"/><g stroke="#f2a900" stroke-width="3.5" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M9.9 38.1l4.2-4.2M33.9 14.1l4.2-4.2"/></g></svg>',
+ moon:'<svg viewBox="0 0 48 48" aria-label="Night"><path d="M30 6a18 18 0 1 0 12 28A15 15 0 0 1 30 6z" fill="#3d4f9a"/><circle cx="36" cy="12" r="2" fill="#8b9be0"/><circle cx="41" cy="20" r="1.4" fill="#8b9be0"/></svg>'
+};
+const ROLES=[
+ {k:'pharmacist',en:'Village Pharmacist',ur:'دیہی فارماسسٹ',ic:'pharm'},
+ {k:'reviewer',en:'Clinical Reviewer',ur:'کلینیکل فارماسسٹ',ic:'shield'},
+ {k:'doctor',en:'Specialist Doctor',ur:'ماہر ڈاکٹر',ic:'doc'},
+ {k:'patient',en:'Patient & Caregiver',ur:'مریض اور تیماردار',ic:'user'},
+ {k:'log',en:'Activity & Safety Log',ur:'سرگرمی ریکارڈ',ic:'log'}];
+const STAFF={
+ pharmacist:{name:'Muhammad Imran',title:'Village Pharmacist, Hajipur Medical Store'},
+ reviewer:{name:'Sana Javed',title:'Clinical Pharmacist (Pharm-D)'},
+ doctor:{name:'Dr. Farhan Qureshi',title:'FCPS (Medicine), Consultant Physician',pmdc:'45821-P',clinic:'SehatLink Specialist Clinic, Multan'},
+ patient:{name:'Patient / caregiver'},system:{name:'SehatLink system'}};
+const ADV=[
+ {k:'nsaid',en:'Stop painkillers like ibuprofen (Brufen)',ur:'بروفن جیسی درد کی گولیاں بند کر دیں'},
+ {k:'salt',en:'Eat less salt',ur:'نمک کم کھائیں'},
+ {k:'sugar',en:'Check sugar every morning before breakfast',ur:'روزانہ ناشتے سے پہلے شوگر چیک کریں'},
+ {k:'kidney',en:'Kidney blood test (creatinine) before next visit',ur:'اگلے چیک اپ سے پہلے گردوں کا ٹیسٹ کروائیں'},
+ {k:'liver',en:'No more than 4 paracetamol 500 mg tablets a day',ur:'دن میں پیراسیٹامول 500 کی 4 سے زیادہ گولیاں نہ لیں'},
+ {k:'sweet',en:'Avoid sugary drinks and sweets',ur:'میٹھے مشروبات اور مٹھائی سے پرہیز کریں'},
+ {k:'walk',en:'Walk 30 minutes daily',ur:'روزانہ 30 منٹ پیدل چلیں'}];
+const LIB=[['Metformin','500 mg'],['Amlodipine','5 mg'],['Losartan','50 mg'],['Lisinopril','10 mg'],['Glimepiride','1 mg'],['Atorvastatin','10 mg'],['Omeprazole','20 mg']];
+const SPEC=[['dm','Diabetes & BP','شوگر اور بلڈ پریشر'],['kid','Kidney','گردے'],['liv','Liver','جگر'],['gen','General physician','جنرل فزیشن']];
+const SLOTS=['10:00','10:30','11:00','16:00','16:30'];
+const dayL=d=>new Date(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const DOSE={'½':['½ tablet','آدھی گولی'],'1':['1 tablet','1 گولی'],'2':['2 tablets','2 گولیاں']};
+const at=(h,m)=>{const d=new Date();d.setHours(h,m,0,0);return d};
+const fT=d=>new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const fD=d=>new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const fDU=d=>{try{return new Date(d).toLocaleDateString('ur-PK',{day:'numeric',month:'long',year:'numeric'})}catch(e){return fD(d)}};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (b>>>0).toString(16).padStart(8,'0')+(a>>>0).toString(16).padStart(8,'0')};
+const KEY='SL-demo-signing-key';
+const payload=rx=>JSON.stringify([rx.id,rx.pid,rx.dx,rx.meds.map(m=>[m.n,m.s,m.dose,m.am,m.pm,m.days]),rx.advice,rx.follow,+new Date(rx.signedAt),STAFF.doctor.pmdc]);
+const sign=rx=>hash(KEY+payload(rx));
+const valid=rx=>!!rx&&rx.sig===sign(rx);
+
+let S;
+function init(){
+ S={online:true,queue:0,role:'pharmacist',sel:{},showReg:false,call:{pid:null,state:'idle',audio:false,start:0},logFilter:'all',tamper:null,vd:{},rxn:42,tokenN:4,refill:{},bk:{spec:'dm',d:1,slot:'10:30'},chat:[],chatOpen:false,bookings:[],
+  patients:[
+  {id:'p1',name:'Ghulam Rasool',ur:'غلام رسول',age:68,sex:'M',village:'Basti Mallana, Rajanpur',phone:'0300-•••4567',consent:true,
+   cond:['Type 2 diabetes','Hypertension','Chronic kidney disease (stage 3)'],egfr:38,liver:false,
+   meds:['Metformin 1000 mg twice daily','Lisinopril 10 mg once daily','Ibuprofen 400 mg (self-bought, knee pain)'],
+   vitals:{sys:165,dia:95,sug:240,type:'random',wt:72,at:at(9,20)},notes:'Knee pain, buying ibuprofen from the bazaar for 3 weeks. Mild ankle swelling. Missed last 2 city follow-ups because of travel cost.',
+   consulted:true,esc:{reason:'Kidney dose check + painkiller interaction',at:at(9,41)},flags:[],rx:null,disp:{}},
+  {id:'p2',name:'Nasreen Bibi',ur:'نسرین بی بی',age:54,sex:'F',village:'Jampur',phone:'0333-•••8812',consent:true,
+   cond:['Hypertension','Hepatitis C (treated 2024)'],egfr:null,liver:true,meds:['Amlodipine 5 mg once daily'],
+   vitals:{sys:148,dia:92,sug:112,type:'fasting',wt:66,at:at(8,35)},notes:'BP above target for 2 months. Takes paracetamol for headaches, unsure how many per day.',
+   consulted:true,esc:{reason:'Liver history — dose check',at:at(8,52)},
+   flags:[{sev:'caution',text:'Liver history: keep paracetamol to 2 g a day or less. Losartan needs no liver dose change. Suggest liver test before any statin.',by:'Sana Javed',at:at(9,5),ack:true}],rx:null,disp:{}},
+  {id:'p3',name:'Allah Ditta',ur:'اللہ دتہ',age:61,sex:'M',village:'Fazilpur',phone:'0345-•••2290',consent:true,
+   cond:['Hypertension'],egfr:null,liver:false,meds:['Amlodipine 5 mg once daily'],vitals:null,notes:'',consulted:false,esc:null,flags:[],rx:null,disp:{}}],
+  drafts:{
+   p1:{dx:'Type 2 diabetes (uncontrolled), hypertension, CKD stage 3 with NSAID use',meds:[{n:'Metformin',s:'500 mg',dose:'1',am:true,pm:true,days:30},{n:'Lisinopril',s:'10 mg',dose:'1',am:true,pm:false,days:30}],advice:['nsaid','kidney','sugar','salt'],follow:14,confirm:false},
+  },log:[]};
+ const p2=S.patients[1];
+ p2.rx={id:'SL-RX-'+ymd()+'-0041',pid:'p2',dx:'Hypertension, above target; treated hepatitis C',meds:[{n:'Amlodipine',s:'5 mg',dose:'1',am:true,pm:false,days:30},{n:'Losartan',s:'50 mg',dose:'1',am:false,pm:true,days:30}],advice:['salt','liver','walk'],follow:30,signedAt:at(10,5)};
+ p2.rx.sig=sign(p2.rx);
+ const td=new Date();S.bookings=[{pid:'p3',spec:'dm',at:addDays(td,0),slot:'16:00',token:'A-02'},{pid:'p1',spec:'kid',at:addDays(td,1),slot:'10:00',token:'A-03'}];S.refill={};
+ S.sel={pharmacist:'p1',reviewer:'p1',doctor:'p1',patient:'p2'};
+ const L=(t,role,action,pid)=>S.log.push({t,role,action,pid,pending:false});
+ L(at(8,30),'pharmacist','Patient consent recorded (assisted tele-consult + data use)','p2');
+ L(at(8,35),'pharmacist','Vitals checked: BP 148/92, fasting sugar 112, weight 66 kg','p2');
+ L(at(8,44),'pharmacist','Assisted tele-consult with Dr. Farhan Qureshi (audio-first, 7 min)','p2');
+ L(at(8,52),'pharmacist','Case escalated for safety review: liver history','p2');
+ L(at(9,5),'reviewer','Safety review done: caution note on paracetamol limit sent to specialist','p2');
+ L(at(9,12),'pharmacist','Patient consent recorded (assisted tele-consult + data use)','p1');
+ L(at(9,20),'pharmacist','Vitals checked: BP 165/95 (high), random sugar 240 (high), weight 72 kg','p1');
+ L(at(9,31),'pharmacist','Assisted tele-consult with Dr. Farhan Qureshi (video, 9 min)','p1');
+ L(at(9,41),'pharmacist','Case escalated for safety review: kidney dose + painkiller interaction','p1');
+ L(at(10,0),'doctor','Acknowledged reviewer flag: paracetamol limit','p2');
+ L(at(10,5),'doctor','E-prescription '+p2.rx.id+' digitally signed (PMDC 45821-P)','p2');
+ L(at(10,5),'system','E-prescription sent to Hajipur Medical Store and patient copy shared','p2');
+ L(at(10,5),'system','Follow-up reminder set for '+fD(addDays(p2.rx.signedAt,30)),'p2');
+ L(at(10,20),'pharmacist','Patient consent recorded (assisted tele-consult + data use)','p3');
+}
+function ymd(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
+const P=id=>S.patients.find(p=>p.id===id);
+const cur=r=>P(S.sel[r]);
+function log(role,action,pid){const e={t:new Date(),role,action,pid,pending:!S.online};S.log.push(e);if(!S.online){S.queue++;netPill()}}
+let tt;function toast(m,bad){const t=$('#toast');t.textContent=m;t.className='toast show'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>t.className='toast'+(bad?' bad':''),2800)}
+
+function bpC(s,d){if(!s||!d)return null;if(s>=180||d>=120)return['crit','Very high — specialist must see urgently','بہت زیادہ — فوری ڈاکٹر'];if(s<90||d<60)return['high','Low blood pressure','بلڈ پریشر کم ہے'];if(s>=140||d>=90)return['high','High blood pressure','بلڈ پریشر زیادہ ہے'];if(s>=130||d>=80)return['warn','Above target','معمول سے کچھ زیادہ'];return['ok','Normal range','نارمل']}
+function sgC(v,t){if(!v)return null;if(v<70)return['crit','Low sugar — follow hypoglycaemia first-aid protocol','شوگر بہت کم ہے'];if(v>=300)return['crit','Very high sugar — specialist must see urgently','شوگر بہت زیادہ ہے'];
+ if(t==='fasting'){if(v>=126)return['high','High fasting sugar','نہار منہ شوگر زیادہ ہے'];if(v>=100)return['warn','Above normal fasting','معمول سے کچھ زیادہ']}else{if(v>=200)return['high','High random sugar','شوگر زیادہ ہے'];if(v>=140)return['warn','Above normal','معمول سے کچھ زیادہ']}return['ok','Normal range','نارمل']}
+function status(p){if(!p.vitals)return['Awaiting vitals','muted'];
+ if(p.rx){if(!valid(p.rx))return['Rx integrity failed','crit'];return p.rx.meds.every((m,i)=>p.disp[i])?['Dispensed','ok']:['Ready to dispense','go']}
+ if(p.esc&&!p.flags.length)return['In safety review','warn'];if(p.consulted||p.esc)return['Awaiting e-prescription','info'];return['Ready for tele-consult','info']}
+const chip=(t,c)=>`<span class="chip c-${c}">${esc(t)}</span>`;
+const initials=n=>esc(String(n).split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase());
+function rxMeds(p){return p.rx?p.rx.meds:(S.drafts[p.id]?.meds||[])}
+function screen(p){const out=[],all=[...p.meds,...rxMeds(p).map(m=>m.n+' '+m.s)].join(' | ').toLowerCase();
+ const has=r=>r.test(all),met=has(/metformin/),nsaid=has(/ibuprofen|diclofenac|naproxen|brufen/),raas=has(/lisinopril|enalapril|captopril|losartan|valsartan/);
+ if(p.egfr!=null&&met){if(p.egfr<30)out.push({sev:'critical',text:`eGFR ${p.egfr}: metformin should not be used below 30.`});else if(p.egfr<45)out.push({sev:'caution',text:`eGFR ${p.egfr} (30–44): limit metformin to 1,000 mg a day in total. Current 1,000 mg twice daily is above this.`})}
+ if(nsaid&&raas)out.push({sev:p.egfr!=null&&p.egfr<60?'critical':'caution',text:'Ibuprofen (NSAID) with an ACE inhibitor/ARB'+(p.egfr!=null?' in kidney disease':'')+': risk of acute kidney injury and high potassium. Recommend stopping the NSAID; paracetamol is safer for pain.'});
+ if(has(/glimepiride|glibenclamide|gliclazide/)&&p.age>=65)out.push({sev:'caution',text:'Sulfonylurea in an older patient: higher risk of low sugar. Start low.'});
+ if(p.liver){out.push({sev:'caution',text:'Liver history: paracetamol 2 g a day maximum.'});if(has(/statin/))out.push({sev:'caution',text:'Liver history: check liver test before starting a statin.'})}
+ const v=p.vitals;if(v){const b=bpC(v.sys,v.dia),g=sgC(v.sug,v.type);if(b&&b[0]==='crit')out.push({sev:'critical',text:`BP ${v.sys}/${v.dia}: in the urgent range.`});if(g&&g[0]==='crit')out.push({sev:'critical',text:`Sugar ${v.sug}: ${g[1]}.`})}
+ return out}
+const sevC={critical:'crit',caution:'warn',info:'info'};
+
+function nav(){$('#roles').innerHTML=ROLES.map(r=>`<button ${S.role===r.k?'aria-current="page"':''} data-act="role" data-k="${r.k}">${I[r.ic]}<span>${r.en}</span><span class="ur">${r.ur}</span></button>`).join('')}
+function netPill(){const b=$('#net');b.className='pill'+(S.online?'':' off');b.querySelector('span').textContent=S.online?'Online':`Offline — Saved on Device, Will Sync Automatically${S.queue?' ('+S.queue+')':''}`}
+function plist(role,list){return `<div class="plist">${list.map(p=>{const s=status(p);return `<button class="pbtn" data-act="pick" data-r="${role}" data-id="${esc(p.id)}" aria-current="${S.sel[role]===p.id&&!(role==='pharmacist'&&S.showReg)}"><span class="av">${initials(p.name)}</span><b>${esc(p.name)} <span class="ur" style="font-weight:400;color:var(--mute)">${esc(p.ur||'')}</span></b><small>${esc(p.age)}${esc(p.sex)} · ${esc(p.village)} ${chip(s[0],s[1])}</small></button>`}).join('')||'<p class="empty">No cases here right now.</p>'}</div>`}
+function head(p){const s=status(p);return `<div class="card"><div class="ph"><span class="av">${initials(p.name)}</span><div><h2>${esc(p.name)} <span class="ur">${esc(p.ur||'')}</span></h2><div style="color:var(--mute);font-size:14.5px">${esc(p.age)} yrs · ${p.sex==='F'?'Female':'Male'} · ${esc(p.village)} · ${esc(p.phone||'no phone')}</div></div></div>
+ <div class="kv">${chip(s[0],s[1])}${p.consent?chip('✓ Consent recorded','ok'):chip('No consent','crit')}${p.cond.map(c=>chip(c,'muted')).join('')}${p.egfr!=null?chip('eGFR '+p.egfr,'warn'):''}</div></div>`}
+function vitalTiles(v){if(!v)return '<p class="sub">No vitals recorded yet.</p>';const b=bpC(v.sys,v.dia),g=sgC(v.sug,v.type);return `<div class="vgrid"><div class="vt c-${b[0]}"><small>Blood pressure</small><b>${esc(v.sys)}/${esc(v.dia)}</b><br><small>${esc(b[1])}</small></div><div class="vt c-${g[0]}"><small>Sugar (${esc(v.type)})</small><b>${esc(v.sug)} <small style="display:inline">mg/dL</small></b><br><small>${esc(g[1])}</small></div><div class="vt"><small>Weight</small><b>${esc(v.wt)} kg</b><br><small>at ${fT(v.at)}</small></div></div>`}
+
+/* ---------- PHARMACIST ---------- */
+function vPharm(){const p=cur('pharmacist');
+ const consults=S.log.filter(e=>/tele-consult/.test(e.action)).length,rf=Object.keys(S.refill),fu=S.patients.filter(x=>x.rx&&(addDays(x.rx.signedAt,x.rx.follow)-new Date())/864e5<=7).length;
+ return `<div class="stats"><div class="stat"><b>${consults}</b><small>Tele-consults today</small></div><div class="stat"><b>${S.bookings.length}</b><small>Booked consults</small></div><div class="stat"><b>${rf.length}</b><small>Refills to prepare</small></div><div class="stat"><b>${S.patients.length}</b><small>Patients served today</small></div></div>
+ <div class="grid2"><aside><div class="card"><h2>${I.user} Patients today</h2><p class="sub">${esc(STAFF.pharmacist.name)} · Hajipur Medical Store</p>
+ <button class="btn acc wide" data-act="newpt" style="margin-bottom:12px">+ Register new patient</button>${plist('pharmacist',S.patients)}</div>
+ <div class="card"><h2>${I.cal} Bookings & refills</h2>${S.bookings.slice().sort((a,b)=>a.at-b.at).map(b=>`<div class="mini"><span><b>${esc(b.token)}</b> ${esc(P(b.pid)?.name)} · ${esc(SPEC.find(x=>x[0]===b.spec)[1])}</span><span>${dayL(b.at)} ${esc(b.slot)}</span></div>`).join('')||'<p class="sub">No bookings yet.</p>'}
+ ${rf.map(id=>`<div class="mini"><span>${chip('Refill','go')} ${esc(P(id)?.name)}</span><span>prepare pack</span></div>`).join('')}</div></aside>
+ <section>${S.showReg?regForm():p?pharmWork(p):''}</section></div>`}
+function regForm(){return `<form class="card" id="reg" novalidate><h2>${I.user} Register new patient <span class="ur">نیا مریض</span></h2><p class="sub">Only what the specialist needs. Phone is stored masked.</p>
+ <div class="fields"><label class="f">Full name *<input type="text" name="name" maxlength="60" autocomplete="off" required></label>
+ <label class="f">Name in Urdu <span class="u">(optional)</span><input type="text" name="ur" maxlength="60" dir="rtl" autocomplete="off"></label>
+ <label class="f">Age *<input type="number" name="age" min="1" max="120" inputmode="numeric"></label>
+ <label class="f">Sex<select name="sex"><option value="M">Male</option><option value="F">Female</option></select></label>
+ <label class="f">Village / town *<input type="text" name="village" maxlength="60"></label>
+ <label class="f">Mobile <span class="u">(03XX-XXXXXXX)</span><input type="tel" name="phone" maxlength="12" inputmode="tel" placeholder="0300-1234567"></label>
+ <label class="f">Last eGFR <span class="u">(if known)</span><input type="number" name="egfr" min="5" max="150"></label></div>
+ <p style="font-weight:600;color:var(--mute);font-size:14px;margin:14px 0 6px">Known conditions</p><div class="row">${['Diabetes','Hypertension','Kidney disease','Liver disease','Heart disease'].map(c=>`<label class="ck"><input type="checkbox" name="cond" value="${c}">${c}</label>`).join('')}</div>
+ <label class="f" style="margin-top:12px">Current medicines <span class="u">(comma separated)</span><input type="text" name="meds" maxlength="200" placeholder="e.g. Amlodipine 5 mg once daily"></label>
+ <label class="consent"><input type="checkbox" name="consent" id="consent"><span><b>Patient (or caregiver) gives consent</b> to an assisted tele-consultation and to safe, private use of their health data by the SehatLink care team. *<span class="ur">مریض نے ٹیلی مشاورت اور صحت کے ڈیٹا کے محفوظ استعمال کی اجازت دی ہے</span></span></label>
+ <p class="need" id="regerr" aria-live="polite"></p><div class="row"><button class="btn" id="regbtn" disabled>Save patient</button><button type="button" class="btn alt" data-act="cancelreg">Cancel</button></div></form>`}
+function pharmWork(p){const v=S.vd[p.id]||p.vitals||{sys:'',dia:'',sug:'',type:'random',wt:''},c=S.call,inCall=c.pid===p.id&&c.state!=='idle';
+ return head(p)+`<div class="card"><h2>${I.heart} 1 · Check vitals <span class="ur">وائٹل سائنز</span></h2><p class="sub">Alerts update as you type.</p>
+ <div class="fields"><label class="f">Blood pressure (mmHg)<span class="bp"><input type="number" id="v_sys" aria-label="Systolic" placeholder="120" value="${esc(v.sys)}"><b>/</b><input type="number" id="v_dia" aria-label="Diastolic" placeholder="80" value="${esc(v.dia)}"></span></label>
+ <label class="f">Blood sugar (mg/dL)<input type="number" id="v_sug" placeholder="110" value="${esc(v.sug)}"></label>
+ <label class="f">Sugar test<select id="v_type"><option value="random"${v.type==='random'?' selected':''}>Random</option><option value="fasting"${v.type==='fasting'?' selected':''}>Fasting</option></select></label>
+ <label class="f">Weight (kg)<input type="number" id="v_wt" placeholder="70" value="${esc(v.wt)}"></label></div>
+ <div class="alerts" id="valerts">${alertsHTML(v)}</div>
+ <label class="f">Pharmacist notes for the specialist (symptoms the patient reports, no diagnosis)<textarea id="v_notes" maxlength="500">${esc(S.vd[p.id]?.notes??p.notes)}</textarea></label>
+ <p class="need" id="verr" aria-live="polite"></p><button class="btn" data-act="savevitals">${I.check} Save vitals</button>${p.vitals?` <span class="chip c-ok" style="margin-left:8px">Saved ${fT(p.vitals.at)}</span>`:''}</div>
+ <div class="card"><h2>${I.video} 2 · Assisted tele-consult <span class="ur">ڈاکٹر سے رابطہ</span></h2>
+ ${inCall?callUI(p):`<p class="sub">${p.consulted?'✓ Consult completed. You can start another if the doctor asks.':'Connect the patient with a PMDC-registered specialist. You stay with the patient to help them speak and hear.'}</p>
+ <button class="btn" data-act="startcall" ${!p.vitals||!S.online||c.state!=='idle'?'disabled':''}>${I.video} Start tele-consult with ${esc(STAFF.doctor.name)}</button>
+ ${!p.vitals?'<p class="sub" style="margin-top:8px">Save vitals first, so the doctor sees them.</p>':!S.online?'<p class="sub" style="margin-top:8px">Calls need signal. Vitals and notes are saved on this device and will sync.</p>':''}`}</div>
+ <div class="card"><h2>${I.up} 3 · Escalate for safety review <span class="ur">حفاظتی جائزہ</span></h2>
+ ${p.esc?`<p>${chip('Escalated '+fT(p.esc.at),'warn')} ${esc(p.esc.reason)}</p><p class="sub">${p.flags.length?'✓ Clinical pharmacist has replied with '+p.flags.length+' note(s) to the specialist.':'Waiting for clinical pharmacist '+esc(STAFF.reviewer.name)+'.'}</p>`:
+ `<p class="sub">Use when there are many medicines, interactions, or kidney / liver dose questions.</p><div class="fields"><label class="f">Reason<select id="e_reason"><option>Kidney dose adjustment</option><option>Liver dose adjustment</option><option>Possible drug interaction</option><option>Many medicines / several conditions</option></select></label></div><button class="btn alt" style="margin-top:12px" data-act="escalate" ${!p.vitals?'disabled':''}>${I.up} Escalate case</button>`}</div>
+ <div class="card"><h2>${I.store} 4 · Dispense medicines <span class="ur">دوا کی فراہمی</span></h2>${dispense(p)}</div>`}
+function alertsHTML(v){const b=bpC(+v.sys,+v.dia),g=sgC(+v.sug,v.type),o=[];
+ if(b)o.push(`<div class="alert c-${b[0]}"><b>BP ${esc(v.sys)}/${esc(v.dia)}</b> ${b[1]} <span class="ur">${b[2]}</span></div>`);
+ if(g)o.push(`<div class="alert c-${g[0]}"><b>Sugar ${esc(v.sug)}</b> ${g[1]} <span class="ur">${g[2]}</span></div>`);
+ return o.join('')||'<p class="sub" style="margin:0">Enter readings to see alerts.</p>'}
+function callUI(p){const c=S.call;if(c.state==='connecting')return `<div class="call"><div class="stage"><div style="text-align:center"><div class="spin" style="margin:0 auto 12px"></div>Connecting to ${esc(STAFF.doctor.name)}…<br><small style="opacity:.7">Sending vitals and notes first (2 KB)</small></div></div></div>`;
+ const bars=c.audio?[1,1,0,0]:[1,1,1,1];
+ return `<div class="call${c.audio?' audio':''}"><div class="stage">${c.audio?`<div style="text-align:center"><div class="wave">${Array.from({length:22},(_,i)=>`<i style="animation-delay:${(i%7)*.12}s"></i>`).join('')}</div><div style="margin-top:8px">${esc(STAFF.doctor.name)} · audio-first</div></div>`:docSvg()}
+ ${c.audio?'':'<div class="selfie">Patient + pharmacist</div>'}<div class="live"><i></i>LIVE <span id="calltime">00:00</span></div><div class="bars">${bars.map((b,i)=>`<i class="${b?'':'o'}" style="height:${6+i*4}px"></i>`).join('')}</div></div>
+ <div class="callinfo"><div class="row"><span><b>${esc(STAFF.doctor.name)}</b> · PMDC ${STAFF.doctor.pmdc}</span>${chip('✓ Vitals shared','ok')}</div>
+ <label class="sw"><input type="checkbox" data-act="audio" ${c.audio?'checked':''}><span><b>Weak Signal — Switch to Audio-First Mode</b><span class="ur" style="display:block">کمزور سگنل — صرف آواز موڈ</span></span></label>
+ <div class="net">${c.audio?'Audio-first · about 24 kbps · vitals and notes travel as text · works on 2G/EDGE':'Video · about 350 kbps · needs 3G/4G'}</div>
+ <button class="btn red" data-act="endcall">End consult</button></div></div>`}
+function docSvg(){return `<svg class="doc" viewBox="0 0 200 180" aria-label="Specialist on video"><rect x="20" y="20" width="160" height="70" rx="6" fill="#1d4a3a"/><rect x="30" y="30" width="40" height="50" rx="3" fill="#2c6a52"/><circle cx="100" cy="62" r="26" fill="#c99a74"/><path d="M74 58c0-18 12-28 26-28s26 10 26 28c-6-10-14-12-26-12s-20 2-26 12z" fill="#2a1d14"/><path d="M40 180c0-40 26-62 60-62s60 22 60 62z" fill="#f4f1ea"/><path d="M86 120l14 26 14-26" fill="#1f5c45"/><path d="M100 146v34" stroke="#d7d2c6" stroke-width="2"/><rect x="118" y="140" width="22" height="6" rx="2" fill="#0f3d2e"/></svg>`}
+function dispense(p){const rx=p.rx;
+ if(!rx)return `<div class="lock">${I.lock}<div><b>Dispensing locked</b><br>Waiting for a digitally signed e-prescription from the specialist. <span class="ur" style="display:block">ڈاکٹر کے ڈیجیٹل دستخط شدہ نسخے کا انتظار</span></div></div>`;
+ if(!valid(rx))return `<div class="lock bad">${I.lock}<div><b>Blocked: signature does not match</b><br>This prescription was changed after the doctor signed it. Do not dispense. The specialist has been alerted.</div></div>`;
+ return rxCard(p)+`<div style="margin-top:12px">${rx.meds.map((m,i)=>`<div class="medrow"><span><b>${esc(m.n)} ${esc(m.s)}</b> · ${slots(m)} · ${esc(m.days)} days</span>${p.disp[i]?chip('✓ Dispensed '+fT(p.disp[i]),'ok'):`<button class="btn" data-act="disp" data-i="${i}">Mark dispensed</button>`}</div>`).join('')}</div>`}
+const slots=m=>[m.am?'morning':'',m.pm?'night':''].filter(Boolean).join(' + ')+' · '+esc(DOSE[m.dose]?.[0]||m.dose);
+function rxCard(p){const rx=p.rx,ok=valid(rx),d=STAFF.doctor;
+ return `<div class="rx"><div class="rxhead"><div><b>SehatLink e-Prescription</b><small>${esc(rx.id)} · ${fD(rx.signedAt)} ${fT(rx.signedAt)}</small>
+ <div style="margin-top:8px"><b style="font-size:16px;color:var(--ink)">${d.name}</b><small>${d.title}</small><small>PMDC Reg. No. <b>${d.pmdc}</b> · ${d.clinic}</small></div></div>
+ <div class="stamp${ok?'':' bad'}"><div>${ok?I.check:I.lock}${ok?'DIGITALLY<br>VERIFIED':'SIGNATURE<br>MISMATCH'}<br><span style="font-weight:600">PMDC ${d.pmdc}</span></div></div></div>
+ <div class="rxsec"><small>Patient</small><br><b>${esc(p.name)}</b> · ${esc(p.age)}${esc(p.sex)} · ${esc(p.village)}<br><small>Clinical notes: ${esc(rx.dx)}</small></div>
+ <div class="rxsec">${rx.meds.map((m,i)=>`<div><b>${i+1}. ${esc(m.n)} ${esc(m.s)}</b> — ${slots(m)} · ${esc(m.days)} days</div>`).join('')}</div>
+ ${rx.advice.length?`<div class="rxsec"><small>Advice</small><ul class="clean">${rx.advice.map(k=>ADV.find(a=>a.k===k)).filter(Boolean).map(a=>`<li>${a.en}</li>`).join('')}</ul></div>`:''}
+ <div class="rxsec sig">Follow-up: ${fD(addDays(rx.signedAt,rx.follow))} · Digital signature ${esc(rx.sig.slice(0,8))}…${esc(rx.sig.slice(-4))} (demo signature; the live system uses secure signing keys)</div></div>`}
+
+/* ---------- REVIEWER ---------- */
+function vRev(){const q=S.patients.filter(p=>p.esc);if(!q.find(p=>p.id===S.sel.reviewer)&&q[0])S.sel.reviewer=q[0].id;const p=q.find(p=>p.id===S.sel.reviewer);
+ return `<div class="scope">${I.shield}<b>Clinical reviewer adds safety notes — cannot change the doctor's prescription.</b><span class="ur">جائزہ کار صرف حفاظتی نوٹ دیتا ہے، نسخہ تبدیل نہیں کر سکتا</span></div>
+ <div class="grid2"><aside class="card"><h2>${I.shield} Escalated cases</h2><p class="sub">${esc(STAFF.reviewer.name)} · ${esc(STAFF.reviewer.title)}</p>${plist('reviewer',q)}</aside><section>${p?revWork(p):'<div class="card empty">No escalated cases. Escalate one from the pharmacist view.</div>'}</section></div>`}
+function revWork(p){const auto=screen(p),pm=rxMeds(p);
+ return head(p)+`<div class="card"><h2>${I.heart} Case summary</h2>${vitalTiles(p.vitals)}<p><b>Reason escalated:</b> ${esc(p.esc.reason)}</p><p><b>Pharmacist notes:</b> ${esc(p.notes||'—')}</p>
+ <div class="fields"><div><b>Current medicines</b><ul class="clean">${p.meds.map(m=>`<li>${esc(m)}</li>`).join('')||'<li>None</li>'}</ul></div><div><b>${p.rx?'Signed prescription':'Specialist draft (read-only)'}</b> ${chip('🔒 read-only','muted')}<ul class="clean">${pm.map(m=>`<li>${esc(m.n)} ${esc(m.s)} — ${slots(m)}</li>`).join('')||'<li>No draft yet</li>'}</ul></div></div></div>
+ <div class="card"><h2>${I.shield} Automated safety screen <span class="ur">خودکار جانچ</span></h2><p class="sub">Rule-based checks for the reviewer to confirm. They are not a final decision.</p>
+ ${auto.map((a,i)=>`<div class="flag c-${sevC[a.sev]}"><b>${a.sev[0].toUpperCase()+a.sev.slice(1)}</b><p>${esc(a.text)}</p><button class="btn alt" data-act="usefind" data-i="${i}">Use in my note</button></div>`).join('')||'<p class="sub">No automatic findings.</p>'}</div>
+ <div class="card"><h2>${I.pen} Safety note to the specialist</h2><div class="fields"><label class="f">Severity<select id="r_sev"><option value="critical">Critical — must act before signing</option><option value="caution" selected>Caution — review dose</option><option value="info">Info — no concerns</option></select></label></div>
+ <label class="f" style="margin-top:10px">Note<textarea id="r_text" maxlength="600" placeholder="e.g. eGFR 38: reduce metformin to 500 mg twice daily; stop ibuprofen."></textarea></label><p class="need" id="rerr" aria-live="polite"></p>
+ <div class="row"><button class="btn" data-act="sendflag">Send note to specialist</button><button class="btn alt" data-act="clearflag">No concerns — clear</button></div>
+ ${p.flags.length?`<h3 style="margin:16px 0 8px;font-size:16px">Notes sent</h3>`+flagsHTML(p,false):''}</div>`}
+function flagsHTML(p,ackable){return p.flags.map((f,i)=>`<div class="flag c-${sevC[f.sev]}"><b>${f.sev[0].toUpperCase()+f.sev.slice(1)}</b> <small>· ${esc(f.by)} · ${fT(f.at)}</small><p>${esc(f.text)}</p>${f.sev==='info'?'':ackable&&!p.rx?`<label class="ck"><input type="checkbox" data-d="ack" data-i="${i}" ${f.ack?'checked':''}> I have read this and taken it into account</label>`:f.ack?'<small>✓ Acknowledged by specialist</small>':'<small>Waiting for specialist to acknowledge</small>'}</div>`).join('')}
+
+/* ---------- DOCTOR ---------- */
+function vDoc(){const q=S.patients.filter(p=>p.vitals);if(!q.find(p=>p.id===S.sel.doctor)&&q[0])S.sel.doctor=q[0].id;const p=q.find(p=>p.id===S.sel.doctor);
+ return `<div class="scope">${I.doc}<b>${STAFF.doctor.name} · PMDC Reg. No. ${STAFF.doctor.pmdc}</b><span style="opacity:.8">${STAFF.doctor.clinic}</span><span class="ur">ماہر ڈاکٹر — ڈیجیٹل نسخہ</span></div>
+ <div class="grid2"><aside class="card"><h2>${I.user} Consult queue</h2><p class="sub">Cases with vitals from village pharmacies.</p>${plist('doctor',q)}</aside><section>${p?docWork(p):'<div class="card empty">No cases with vitals yet.</div>'}</section></div>`}
+function draft(p){return S.drafts[p.id]||(S.drafts[p.id]={dx:'',meds:[],advice:[],follow:30,confirm:false})}
+function docWork(p){
+ return head(p)+`<div class="card"><h2>${I.heart} Vitals & pharmacist notes</h2>${vitalTiles(p.vitals)}<p><b>Pharmacist notes:</b> ${esc(p.notes||'—')}</p><p><b>Current medicines:</b> ${esc(p.meds.join('; ')||'None')}</p>${p.esc?`<p>${chip('Escalated','warn')} ${esc(p.esc.reason)}</p>`:''}</div>
+ <div class="card"><h2>${I.shield} Clinical reviewer flags</h2>${p.flags.length?flagsHTML(p,true):p.esc?'<p class="sub">Review in progress with '+esc(STAFF.reviewer.name)+'. Notes will appear here.</p>':'<p class="sub">No flags. Case was not escalated.</p>'}</div>
+ <div class="card"><h2>${I.pen} E-prescription <span class="ur">ڈیجیٹل نسخہ</span></h2>${p.rx?rxCard(p)+(valid(p.rx)?'<p class="sub" style="margin-top:10px">Signed and locked. Any change needs a new signed prescription.</p>':''):builder(p)}</div>`}
+function builder(p){const d=draft(p),miss=missing(p);
+ return `<label class="f">Clinical notes / diagnosis *<textarea data-d="dx" maxlength="300">${esc(d.dx)}</textarea></label>
+ <p style="font-weight:600;color:var(--mute);font-size:14px;margin:14px 0 6px">Medicines</p>
+ ${d.meds.map((m,i)=>`<div class="mrow"><input type="text" aria-label="Medicine" data-d="m" data-i="${i}" data-k="n" value="${esc(m.n)}" placeholder="Medicine"><input type="text" aria-label="Strength" data-d="m" data-i="${i}" data-k="s" value="${esc(m.s)}" placeholder="Strength">
+ <select aria-label="Dose" data-d="m" data-i="${i}" data-k="dose">${Object.keys(DOSE).map(k=>`<option${m.dose===k?' selected':''}>${k}</option>`).join('')}</select>
+ <label class="ck">${I.sun}<input type="checkbox" data-d="m" data-i="${i}" data-k="am" ${m.am?'checked':''} aria-label="Morning"></label><label class="ck">${I.moon}<input type="checkbox" data-d="m" data-i="${i}" data-k="pm" ${m.pm?'checked':''} aria-label="Night"></label>
+ <label class="ck" style="font-size:13px"><input type="number" style="width:64px" data-d="m" data-i="${i}" data-k="days" value="${esc(m.days)}" min="1" max="180" aria-label="Days">d</label><button class="xbtn" data-act="delmed" data-i="${i}" aria-label="Remove">×</button></div>`).join('')}
+ <div class="row"><select id="libsel" style="max-width:240px" aria-label="Medicine library">${LIB.map((l,i)=>`<option value="${i}">${l[0]} ${l[1]}</option>`).join('')}<option value="-1">Other (type it)</option></select><button class="btn alt" data-act="addmed">+ Add medicine</button></div>
+ <p style="font-weight:600;color:var(--mute);font-size:14px;margin:16px 0 6px">Advice (patient sees it in Urdu and English)</p>
+ <div class="chips">${ADV.map(a=>`<button class="tog" data-act="adv" data-k="${a.k}" aria-pressed="${d.advice.includes(a.k)}">${a.en}</button>`).join('')}</div>
+ <div class="fields" style="margin-top:14px"><label class="f">Follow-up after<select data-d="follow">${[7,14,30,60,90].map(n=>`<option value="${n}"${+d.follow===n?' selected':''}>${n} days</option>`).join('')}</select></label></div>
+ <label class="consent"><input type="checkbox" data-d="confirm" ${d.confirm?'checked':''}><span><b>I, ${STAFF.doctor.name} (PMDC ${STAFF.doctor.pmdc}), confirm</b> I consulted this patient remotely, reviewed the vitals and safety flags, and issue this prescription.</span></label>
+ <p class="need" id="signneed" aria-live="polite">${miss.length?'To sign: '+miss.join(' · '):''}</p>
+ <button class="btn wide" data-act="sign" ${miss.length?'disabled':''}>${I.pen} Digitally sign & send e-prescription</button>`}
+function missing(p){const d=draft(p),m=[];if(!d.dx.trim())m.push('add clinical notes');if(!d.meds.length)m.push('add a medicine');if(d.meds.some(x=>!x.n.trim()||!(x.am||x.pm)||!(+x.days>0)))m.push('each medicine needs a name, morning/night and days');if(p.flags.some(f=>f.sev!=='info'&&!f.ack))m.push('acknowledge reviewer flags');if(!d.confirm)m.push('tick the confirmation');return m}
+
+/* ---------- PATIENT ---------- */
+function vPat(){const p=cur('patient')||S.patients[0];
+ return `<div class="card"><h2>${I.user} Choose patient <span class="ur">مریض منتخب کریں</span></h2><p class="sub">In the live app each patient only sees their own record (SMS link + PIN).</p><div class="chips">${S.patients.map(x=>`<button class="tog" data-act="pick" data-r="patient" data-id="${esc(x.id)}" aria-pressed="${x.id===p.id}">${esc(x.name)}</button>`).join('')}</div></div>`+
+ (!p.rx?`<div class="card empty"><p><b>Your prescription will appear here after the specialist signs it.</b></p><p class="ur">ڈاکٹر کے دستخط کے بعد آپ کا نسخہ یہاں نظر آئے گا</p></div>`:!valid(p.rx)?`<div class="card"><div class="lock bad">${I.lock}<div><b>This prescription could not be verified.</b><br>Please do not use it. Your pharmacist has been told. <span class="ur" style="display:block">یہ نسخہ تصدیق شدہ نہیں — استعمال نہ کریں</span></div></div></div>`:
+ `<div class="card"><h2>${I.pen} My prescription <span class="ur">میرا نسخہ</span></h2>${rxCard(p)}
+ <div class="free">${I.store}<span>This is your copy. You are free to buy these medicines from any pharmacy.</span><span class="ur">یہ آپ کی کاپی ہے۔ آپ کسی بھی فارمیسی سے دوا خرید سکتے ہیں</span></div>
+ <button class="btn alt" data-act="copyrx">Copy prescription text</button></div>
+ <h2 style="margin:8px 0 12px">How to take your medicines <span class="ur" style="font-weight:400;font-size:17px">دوا کیسے لیں</span></h2>
+ <div class="dgrid">${p.rx.meds.map(m=>{const d=DOSE[m.dose]||[m.dose,m.dose];return `<div class="dose"><h3>${esc(m.n)} <small>${esc(m.s)} · ${esc(m.days)} days</small></h3>
+ <div class="slot am${m.am?'':' offs'}">${I.sun}<span><b>${m.am?'Morning — '+esc(d[0])+' after breakfast':'Not in the morning'}</b><span class="ur">${m.am?'صبح — ناشتے کے بعد '+esc(d[1]):'صبح نہیں'}</span></span></div>
+ <div class="slot pm${m.pm?'':' offs'}">${I.moon}<span><b>${m.pm?'Night — '+esc(d[0])+' after dinner':'Not at night'}</b><span class="ur">${m.pm?'رات — کھانے کے بعد '+esc(d[1]):'رات کو نہیں'}</span></span></div></div>`}).join('')}</div>
+ ${p.rx.advice.length?`<div class="card" style="margin-top:14px"><h2>Doctor's advice <span class="ur">ڈاکٹر کی ہدایات</span></h2>${p.rx.advice.map(k=>ADV.find(a=>a.k===k)).filter(Boolean).map(a=>`<div class="medrow"><span>${a.en}</span><span class="ur">${a.ur}</span></div>`).join('')}</div>`:''}
+${refillCard(p)} <div class="fu">${I.cal}<div><div style="opacity:.8">Next check-up at your village pharmacy</div><div class="big">${fD(addDays(p.rx.signedAt,p.rx.follow))}</div><div class="ur">اگلا چیک اپ: ${fDU(addDays(p.rx.signedAt,p.rx.follow))}</div><div style="opacity:.8;font-size:14px">A reminder SMS is sent one day before · ایک دن پہلے یاد دہانی کا پیغام آئے گا</div></div></div>`)+bookCard(p)+inviteCard(p)}
+
+function bookCard(p){const mine=S.bookings.filter(b=>b.pid===p.id),k=S.bk,today=new Date();
+ return `<div class="card" id="book" style="margin-top:16px"><h2>${I.cal} Book a specialist consult <span class="ur">ڈاکٹر سے ملاقات بک کریں</span></h2><p class="sub">At Hajipur Medical Store, near your home — no city travel, no long queue.</p>
+ ${mine.map(b=>`<div class="token">${I.check.replace('<svg','<svg width="22" height="22"')}<span>Token <b>${esc(b.token)}</b></span><span>${esc(SPEC.find(x=>x[0]===b.spec)[1])} · ${dayL(b.at)} · ${esc(b.slot)}</span></div>`).join('')}
+ <div class="lbl">Specialist</div><div class="chips">${SPEC.map(x=>`<button class="tog" data-act="bk" data-f="spec" data-v="${x[0]}" aria-pressed="${k.spec===x[0]}">${x[1]} <span class="ur">${x[2]}</span></button>`).join('')}</div>
+ <div class="lbl">Day</div><div class="chips">${[1,2,3,4,5].map(n=>`<button class="tog" data-act="bk" data-f="d" data-v="${n}" aria-pressed="${k.d===n}">${dayL(addDays(today,n))}</button>`).join('')}</div>
+ <div class="lbl">Time</div><div class="chips">${SLOTS.map(t=>`<button class="tog" data-act="bk" data-f="slot" data-v="${t}" aria-pressed="${k.slot===t}">${t}</button>`).join('')}</div>
+ <p class="sub" style="margin-top:12px">Bring old prescriptions and your sugar diary. Consult fee is shown at the pharmacy before the call (demo).</p>
+ <button class="btn" data-act="book">${I.check} Confirm booking</button></div>`}
+function refillCard(p){const rx=p.rx,end=addDays(rx.signedAt,Math.max(...rx.meds.map(m=>m.days))),left=Math.max(0,Math.ceil((end-new Date())/864e5));
+ return `<div class="card" style="margin-top:14px"><h2>${I.store} Refill reminder <span class="ur">دوا ختم ہونے سے پہلے</span></h2><p>Your medicines last until <b>${fD(end)}</b> (${left} days). Reserve a refill so it is packed and ready when you come.</p><p class="ur" style="margin:0 0 10px">دوا ختم ہونے سے پہلے اپنی فارمیسی پر ریفِل محفوظ کروائیں</p>
+ ${S.refill[p.id]?chip('✓ Refill reserved — ready for pickup at Hajipur Medical Store','ok'):'<button class="btn acc" data-act="refill">Reserve refill at my pharmacy</button>'}</div>`}
+function inviteCard(p){const code='SEHAT-'+initials(p.name).replace(/[^A-Z]/g,'')+'25';
+ return `<div class="card"><h2>${I.user} Invite your family <span class="ur">گھر والوں کو بلائیں</span></h2><p>Share your code. Your relative gets a <b>free BP and sugar check</b> at any SehatLink pharmacy.</p><p class="ur" style="margin:0">آپ کے رشتہ دار کا بلڈ پریشر اور شوگر چیک مفت</p>
+ <div class="row" style="margin-top:10px"><span class="token" style="margin:0"><b>${esc(code)}</b></span><button class="btn alt" data-act="invite" data-c="${esc(code)}">Copy invite for WhatsApp</button></div></div>`}
+
+/* ---------- CHATBOT (rule-based demo, works offline) ---------- */
+const QUICK=[['Book a consult','book'],['When do I take my medicine?','dose'],['Refill','refill'],['Fees','fee'],['Side effect','side'],['Emergency','chest pain']];
+function bot(q){const t=q.toLowerCase(),p=cur('patient')||S.patients[0],words=t.match(/[\p{L}\p{M}0-9]+/gu)||[];
+ // m(): Latin keywords match whole words ("fee" never matches "feel"); "stem*" matches word starts; Urdu phrases match anywhere
+ const m=(...r)=>r.some(x=>/[a-z]/.test(x)?(x.endsWith('*')?words.some(w=>w.startsWith(x.slice(0,-1))):words.includes(x)):t.includes(x));
+ if(m('chest','seena','seene','seenay','breath*','saans','sans','behosh','unconscious','bleed*','faint*','emergency','fits','سینے','سینہ','سانس','بے ہوش','خون'))return{en:'This may be an emergency. Call Rescue 1122 or go to the nearest hospital emergency now. Do not wait for an online consult.',ur:'یہ ایمرجنسی ہو سکتی ہے۔ ابھی 1122 پر کال کریں یا قریبی ہسپتال جائیں۔',sev:'crit'};
+ if(m('side','reaction*','allerg*','itch*','rash*','vomit*','ulti','dizz*','chakkar','swell*','swollen','الرجی','الٹی','چکر','سوجن'))return{en:'Please do not stop your medicine on your own. Visit your SehatLink pharmacist today — they will check you and, if needed, send your case to the doctor the same day.',ur:'اپنی مرضی سے دوا بند نہ کریں۔ آج ہی فارماسسٹ سے ملیں، ضرورت ہو تو وہ ڈاکٹر سے رابطہ کروائیں گے۔'};
+ if(m('refill*','khatam','finish*','ختم','ریفل'))return{en:p.rx?'You can reserve a refill now. It will be packed and ready at Hajipur Medical Store.':'Refills are available once a doctor has signed your prescription.',ur:'آپ ابھی ریفِل محفوظ کر سکتے ہیں۔',btn:p.rx&&!S.refill[p.id]?['Reserve refill','refill']:null};
+ if(m('dose*','take','time','timing*','kab','dawa','dawai','tablet*','goli','goliyan','medicine*','دوا','گولی'))return p.rx&&valid(p.rx)?{en:`${p.name}'s medicines: `+p.rx.meds.map(x=>`${x.n} ${x.s} — ${[x.am?'morning':'',x.pm?'night':''].filter(Boolean).join(' + ')}`).join('; ')+'.',ur:p.rx.meds.map(x=>`${x.n}: ${[x.am?'صبح':'',x.pm?'رات':''].filter(Boolean).join(' اور ')}`).join('، ')}:{en:'No signed prescription yet. After the doctor signs, your timings appear here and on your dosage cards.',ur:'ڈاکٹر کے دستخط کے بعد دوا کے اوقات یہاں نظر آئیں گے۔'};
+ if(m('book*','appoint*','consult*','doctor*','specialist*','milna','ملاقات','ڈاکٹر'))return{en:'You can book a specialist consult at your village pharmacy — no travel to the city. Pick a day and time.',ur:'اپنی قریبی فارمیسی پر ڈاکٹر سے ملاقات بک کریں — شہر جانے کی ضرورت نہیں۔',btn:['Book now','gobook']};
+ if(m('fee','fees','price*','cost*','kitna','kitni','paise','rupee*','فیس','پیسے'))return{en:'The consult fee is shown at the pharmacy before the call, and you pay there (cash, JazzCash or Easypaisa). Vitals checks are free.',ur:'فیس کال سے پہلے بتائی جاتی ہے۔ بلڈ پریشر اور شوگر چیک مفت ہے۔'};
+ if(m('where','kahan','pharmacy','open','timings','کہاں'))return{en:'Your nearest SehatLink centre: Hajipur Medical Store, Rajanpur. Open 9 am – 9 pm.',ur:'قریبی مرکز: حاجی پور میڈیکل اسٹور، راجن پور۔ صبح 9 سے رات 9 بجے تک۔'};
+ if(m('salam','assalam*','hello','hi','aoa','سلام'))return{en:'Wa alaikum assalam! I am Sehat Saathi. How can I help?',ur:'وعلیکم السلام! میں صحت ساتھی ہوں۔ میں کیسے مدد کروں؟'};
+ return{en:'I can help with booking a consult, medicine timings, refills, fees and side effects. I do not diagnose — your pharmacist and doctor do.',ur:'میں ملاقات، دوا کے اوقات، ریفِل اور فیس میں مدد کر سکتا ہوں۔ تشخیص ڈاکٹر کرتے ہیں۔'}}
+function say(q){q=String(q).trim().slice(0,200);if(!q)return;S.chat.push({me:1,en:q});S.chat.push(bot(q));renderChat()}
+function renderChat(){const c=$('#chat');c.hidden=!S.chatOpen;if(!S.chatOpen)return;const p=cur('patient');
+ if(!S.chat.length)S.chat.push({en:`Assalam o alaikum! I am Sehat Saathi, your SehatLink helper. Ask in English, Urdu or Roman Urdu.`,ur:'السلام علیکم! میں صحت ساتھی ہوں۔ اردو یا انگریزی میں پوچھیں۔'});
+ c.innerHTML=`<div class="chd"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#d9a12b" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg><div><b>Sehat Saathi <span class="ur" style="font-size:14px">صحت ساتھی</span></b><small>Helping ${esc(p.name)} · demo assistant · no diagnosis</small></div><button data-act="chat" aria-label="Close">×</button></div>
+ <div class="cmsgs" id="cmsgs">${S.chat.map(x=>`<div class="m ${x.me?'me':'bot'}${x.sev?' crit':''}">${esc(x.en)}${x.ur?`<span class="ur">${esc(x.ur)}</span>`:''}${x.btn?`<button class="btn" data-act="${x.btn[1]}">${esc(x.btn[0])}</button>`:''}</div>`).join('')}</div>
+ <div class="cq">${QUICK.map(x=>`<button data-act="ask" data-q="${esc(x[1])}">${esc(x[0])}</button>`).join('')}</div>
+ <form id="chatform"><input type="text" id="chatin" maxlength="200" placeholder="Type a question… / سوال لکھیں" aria-label="Message" autocomplete="off"><button class="btn">Send</button></form>`;
+ const ms=$('#cmsgs');ms.scrollTop=ms.scrollHeight}
+
+/* ---------- LOG ---------- */
+function vLog(){const signed=S.patients.filter(p=>p.rx),bad=signed.filter(p=>!valid(p.rx)),f=S.logFilter,rows=S.log.filter(e=>f==='all'||e.role===f).slice().reverse();
+ return `<div class="card"><h2>${I.log} Activity & Safety Log <span class="ur">سرگرمی اور حفاظتی ریکارڈ</span></h2><p class="sub">Every action is recorded with who did it and when. Entries cannot be edited or deleted.</p>
+ <div class="bannerok ${bad.length?'c-crit':'c-ok'}">${bad.length?I.lock:I.shield}<span>${bad.length?`Integrity alert: ${bad.length} prescription(s) changed after signing — dispensing blocked.`:`All ${signed.length} signed prescription(s) pass the signature check.`}</span></div>
+ <div class="row" style="margin-bottom:12px">${S.tamper?`<button class="btn" data-act="restore">Restore original prescription</button>`:`<button class="btn alt" data-act="tamper" ${signed.length?'':'disabled'}>Tamper test: change a dose without re-signing</button>`}<button class="btn alt" data-act="reset">Reset demo</button></div>
+ <div class="chips" style="margin-bottom:10px">${['all','pharmacist','reviewer','doctor','system'].map(k=>`<button class="tog" data-act="lf" data-k="${k}" aria-pressed="${f===k}">${k==='all'?'All':k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
+ <table class="stack"><thead><tr><th>Time</th><th>Who</th><th>Action</th><th>Patient</th><th>Sync</th></tr></thead><tbody>
+ ${rows.map(e=>`<tr><td class="t">${fT(e.t)}</td><td><b>${esc(STAFF[e.role]?.name||e.role)}</b><br><small style="color:var(--mute)">${esc(e.role)}</small></td><td>${esc(e.action)}</td><td>${esc(P(e.pid)?.name||'—')}</td><td>${e.pending?chip('On device','warn'):chip('Synced','ok')}</td></tr>`).join('')}</tbody></table></div>`}
+
+/* ---------- render & actions ---------- */
+let tick;
+function render(keepScroll){nav();netPill();const v=$('#view'),y=scrollY;
+ v.innerHTML=`<h1 class="sr">SehatLink — ${esc(ROLES.find(r=>r.k===S.role).en)}</h1><div class="fade">${({pharmacist:vPharm,reviewer:vRev,doctor:vDoc,patient:vPat,log:vLog})[S.role]()}</div>`;
+ if(keepScroll)scrollTo(0,y);
+ const at_=document.querySelector('.roles [aria-current=page]');if(at_){const n=$('#roles');n.scrollLeft=at_.offsetLeft-(n.clientWidth-at_.offsetWidth)/2}
+ const reg=$('#reg');if(reg){reg.addEventListener('submit',regSubmit);$('#consent').addEventListener('change',e=>$('#regbtn').disabled=!e.target.checked)}
+ clearInterval(tick);if(S.call.state==='live')tick=setInterval(()=>{const el=$('#calltime');if(el){const s=Math.floor((Date.now()-S.call.start)/1000);el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}},500)}
+const R=()=>render(true);
+function regSubmit(e){e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||'').trim(),err=$('#regerr');
+ const name=g('name'),age=+g('age'),village=g('village'),phone=g('phone'),egfr=g('egfr');
+ if(!/^\p{L}[\p{L}\p{M} .'-]{1,59}$/u.test(name))return err.textContent='Enter a valid name (English or Urdu letters only).';
+ if(!(age>=1&&age<=120))return err.textContent='Age must be between 1 and 120.';
+ if(village.length<2)return err.textContent='Enter the village or town.';
+ if(phone&&!/^03\d{2}-?\d{7}$/.test(phone))return err.textContent='Mobile must look like 0300-1234567.';
+ if(egfr&&!(+egfr>=5&&+egfr<=150))return err.textContent='eGFR must be between 5 and 150.';
+ if(!f.get('consent'))return err.textContent='Patient consent is required.';
+ const cond=f.getAll('cond').map(String),id='p'+Date.now();
+ S.patients.unshift({id,name,ur:g('ur').slice(0,60),age,sex:g('sex')==='F'?'F':'M',village,phone:phone?phone.replace(/^(\d{4})-?\d{3}(\d{4})$/,'$1-•••$2'):'',consent:true,cond,egfr:egfr?+egfr:null,liver:cond.includes('Liver disease'),
+  meds:g('meds').split(',').map(s=>s.trim()).filter(Boolean).slice(0,10),vitals:null,notes:'',consulted:false,esc:null,flags:[],rx:null,disp:{}});
+ S.sel.pharmacist=id;S.showReg=false;log('pharmacist','New patient registered; consent recorded',id);toast('Patient saved. Now check vitals.');render()}
+const ACT={
+ role:b=>{S.role=b.dataset.k;try{history.replaceState(null,'','#'+S.role)}catch(e){location.hash=S.role}render();scrollTo(0,0)},
+ pick:b=>{S.sel[b.dataset.r]=b.dataset.id;if(b.dataset.r==='pharmacist')S.showReg=false;render(true)},
+ newpt:()=>{S.showReg=true;R()},cancelreg:()=>{S.showReg=false;R()},
+ net:()=>{if(!S.online){const b=$('#net');b.classList.add('sync');b.querySelector('span').textContent='Syncing '+S.queue+' record(s)…';setTimeout(()=>{const n=S.queue;S.log.forEach(e=>e.pending=false);S.queue=0;S.online=true;if(n)log('system',n+' record(s) saved offline were synced to the secure server');toast(n?`Back online — ${n} record(s) synced.`:'Back online.');R()},1300);return}
+  S.online=false;if(S.call.state!=='idle'){S.call={pid:null,state:'idle',audio:false,start:0}}toast('Offline: work continues and is saved on this device.');R()},
+ savevitals:()=>{const p=cur('pharmacist'),n=k=>+$('#v_'+k).value,err=$('#verr');const v={sys:n('sys'),dia:n('dia'),sug:n('sug'),type:$('#v_type').value==='fasting'?'fasting':'random',wt:n('wt'),at:new Date()};
+  if(!(v.sys>=60&&v.sys<=260&&v.dia>=30&&v.dia<=160))return err.textContent='Check BP: systolic 60–260, diastolic 30–160.';if(v.dia>=v.sys)return err.textContent='Diastolic must be lower than systolic.';
+  if(!(v.sug>=20&&v.sug<=600))return err.textContent='Sugar must be 20–600 mg/dL.';if(!(v.wt>=2&&v.wt<=250))return err.textContent='Weight must be 2–250 kg.';
+  p.vitals=v;p.notes=$('#v_notes').value.slice(0,500);delete S.vd[p.id];const b=bpC(v.sys,v.dia),g=sgC(v.sug,v.type);
+  log('pharmacist',`Vitals checked: BP ${v.sys}/${v.dia}${b[0]==='ok'?'':' ('+b[1].toLowerCase()+')'}, ${v.type} sugar ${v.sug}${g[0]==='ok'?'':' ('+g[1].toLowerCase()+')'}, weight ${v.wt} kg`,p.id);
+  toast(S.online?'Vitals saved and shared with the specialist.':'Vitals saved on device — will sync automatically.');R()},
+ startcall:()=>{const p=cur('pharmacist');if(!S.online)return toast('No signal: calls need a connection.',1);S.call={pid:p.id,state:'connecting',audio:false,start:0};R();
+  setTimeout(()=>{if(S.call.pid===p.id&&S.call.state==='connecting'){S.call.state='live';S.call.start=Date.now();R()}},1500)},
+ audio:b=>{S.call.audio=b.checked;log('pharmacist',b.checked?'Weak signal: switched call to audio-first mode':'Signal improved: video restored',S.call.pid);R()},
+ endcall:()=>{const c=S.call,p=P(c.pid),m=Math.max(1,Math.round((Date.now()-c.start)/60000));p.consulted=true;log('pharmacist',`Assisted tele-consult with ${STAFF.doctor.name} (${c.audio?'audio-first':'video'}, ${m} min)`,p.id);S.call={pid:null,state:'idle',audio:false,start:0};toast('Consult saved. The specialist will now write the e-prescription.');R()},
+ escalate:()=>{const p=cur('pharmacist');p.esc={reason:$('#e_reason').value,at:new Date()};S.sel.reviewer=p.id;log('pharmacist','Case escalated for safety review: '+p.esc.reason.toLowerCase(),p.id);toast('Sent to clinical pharmacist '+STAFF.reviewer.name+'.');R()},
+ disp:b=>{const p=cur('pharmacist'),i=+b.dataset.i;if(!valid(p.rx)){toast('Blocked: prescription signature invalid.',1);return R()}p.disp[i]=new Date();const m=p.rx.meds[i];log('pharmacist',`Dispensed ${m.n} ${m.s} against ${p.rx.id}`,p.id);
+  if(p.rx.meds.every((x,j)=>p.disp[j])){log('pharmacist','All medicines handed over; Urdu dosage card explained to patient',p.id);toast('All medicines dispensed. Dosage card shared with the patient.')}R()},
+ usefind:b=>{const p=cur('reviewer'),a=screen(p)[+b.dataset.i];if(!a)return;const t=$('#r_text');t.value=(t.value?t.value+' ':'')+a.text;$('#r_sev').value=a.sev;t.focus()},
+ sendflag:()=>{const p=cur('reviewer'),t=$('#r_text').value.trim().slice(0,600),sev=$('#r_sev').value;if(t.length<5)return $('#rerr').textContent='Write a short note first.';
+  p.flags.push({sev:['critical','caution','info'].includes(sev)?sev:'info',text:t,by:STAFF.reviewer.name,at:new Date(),ack:false});log('reviewer',`Safety note (${sev}) sent to specialist`,p.id);toast('Note sent to '+STAFF.doctor.name+'.');R()},
+ clearflag:()=>{const p=cur('reviewer');p.flags.push({sev:'info',text:'Reviewed — no safety concerns found.',by:STAFF.reviewer.name,at:new Date(),ack:true});log('reviewer','Safety review done: no concerns',p.id);toast('Marked as reviewed.');R()},
+ addmed:()=>{const p=cur('doctor'),i=+$('#libsel').value,l=LIB[i];draft(p).meds.push({n:l?l[0]:'',s:l?l[1]:'',dose:'1',am:true,pm:false,days:30});R()},
+ delmed:b=>{draft(cur('doctor')).meds.splice(+b.dataset.i,1);R()},
+ adv:b=>{const d=draft(cur('doctor')),k=b.dataset.k,i=d.advice.indexOf(k);i<0?d.advice.push(k):d.advice.splice(i,1);R()},
+ sign:()=>{const p=cur('doctor');if(missing(p).length||p.rx)return;const d=draft(p);
+  const rx={id:'SL-RX-'+ymd()+'-'+String(S.rxn++).padStart(4,'0'),pid:p.id,dx:d.dx.trim(),meds:d.meds.map(m=>({n:m.n.trim(),s:m.s.trim(),dose:DOSE[m.dose]?m.dose:'1',am:!!m.am,pm:!!m.pm,days:Math.min(180,Math.max(1,Math.round(+m.days)))})),advice:[...d.advice],follow:+d.follow||30,signedAt:new Date()};
+  rx.sig=sign(rx);p.rx=rx;p.disp={};S.sel.patient=p.id;
+  log('doctor',`E-prescription ${rx.id} digitally signed (PMDC ${STAFF.doctor.pmdc})`,p.id);log('system','E-prescription sent to Hajipur Medical Store and patient copy shared',p.id);log('system','Follow-up reminder set for '+fD(addDays(rx.signedAt,rx.follow)),p.id);
+  toast('Signed ✓ Sent to the village pharmacy and the patient.');R()},
+ copyrx:()=>{const p=cur('patient'),rx=p.rx,txt=`SehatLink e-Prescription ${rx.id}\n${STAFF.doctor.name}, PMDC ${STAFF.doctor.pmdc}\nPatient: ${p.name}\n`+rx.meds.map((m,i)=>`${i+1}. ${m.n} ${m.s} - ${slots(m)} - ${m.days} days`).join('\n')+`\nFollow-up: ${fD(addDays(rx.signedAt,rx.follow))}\nYou may buy these medicines from any pharmacy.`;
+  try{navigator.clipboard.writeText(txt).then(()=>toast('Copied. Paste it into WhatsApp or SMS.'),()=>toast('Copy not allowed here.',1))}catch(e){toast('Copy not allowed here.',1)}},
+ lf:b=>{S.logFilter=b.dataset.k;R()},
+ bk:b=>{const f=b.dataset.f,v=b.dataset.v;if(f==='d')S.bk.d=Math.min(5,Math.max(1,+v));else if(f==='spec'&&SPEC.some(x=>x[0]===v))S.bk.spec=v;else if(f==='slot'&&SLOTS.includes(v))S.bk.slot=v;R()},
+ book:()=>{const p=cur('patient'),k=S.bk,b={pid:p.id,spec:k.spec,at:addDays(new Date(),k.d),slot:k.slot,token:'A-'+String(S.tokenN++).padStart(2,'0')};S.bookings.push(b);
+  log('patient',`Booked ${SPEC.find(x=>x[0]===b.spec)[1]} consult, token ${b.token}, ${dayL(b.at)} ${b.slot}`,p.id);log('system','Booking SMS sent to patient and added to Hajipur Medical Store queue',p.id);toast(`Booked! Token ${b.token} — ${dayL(b.at)}, ${b.slot}`);R()},
+ refill:()=>{const p=cur('patient');if(!p.rx||S.refill[p.id])return;S.refill[p.id]=new Date();log('patient','Refill reserved for pickup',p.id);S.chat.length&&S.chat.push({en:'Done ✓ Your refill is reserved at Hajipur Medical Store.',ur:'آپ کا ریفِل محفوظ ہو گیا۔'});toast('Refill reserved. The pharmacy will pack it for you.');R();renderChat()},
+ invite:b=>{const txt=`Assalam o alaikum! Get a FREE BP & sugar check at any SehatLink pharmacy. Show code ${b.dataset.c}. City specialist consults now in our village — no travel.`;try{navigator.clipboard.writeText(txt).then(()=>toast('Invite copied — paste it in WhatsApp.'),()=>toast('Copy not allowed here.',1))}catch(e){toast('Copy not allowed here.',1)}},
+ chat:()=>{S.chatOpen=!S.chatOpen;renderChat();if(S.chatOpen)setTimeout(()=>$('#chatin')?.focus(),50)},
+ ask:b=>say(b.dataset.q==='book'?'book a consult':b.dataset.q==='dose'?'when do I take my medicine':b.dataset.q==='fee'?'fees':b.dataset.q==='side'?'side effect':b.dataset.q),
+ gobook:()=>{S.chatOpen=false;renderChat();S.role='patient';render();setTimeout(()=>$('#book')?.scrollIntoView({behavior:'smooth'}),60)},
+ tamper:()=>{const p=S.patients.find(x=>x.rx&&valid(x.rx));if(!p)return;const m=p.rx.meds[0];S.tamper={pid:p.id,dose:m.dose};m.dose=m.dose==='2'?'1':'2';
+  log('system',`SECURITY: ${p.rx.id} was changed after signing (${m.n} dose). Signature mismatch — dispensing blocked, specialist alerted`,p.id);toast('Tamper detected — dispensing blocked.',1);R()},
+ restore:()=>{const t=S.tamper,p=P(t.pid);p.rx.meds[0].dose=t.dose;S.tamper=null;log('system',`${p.rx.id} restored to the signed version; signature valid again`,p.id);toast('Original restored. Signature valid.');R()},
+ reset:()=>{init();renderChat();S.role='log';toast('Demo reset to sample data.');render()}
+};
+document.addEventListener('click',e=>{if(e.target.closest('.skip')){e.preventDefault();$('#view').focus();return}const b=e.target.closest('[data-act]');if(!b||b.disabled)return;if(b.tagName==='BUTTON'&&b.form&&b.type!=='button')e.preventDefault();const f=ACT[b.dataset.act];if(f)f(b,e)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.chatOpen){S.chatOpen=false;renderChat();$('#chatfab').focus()}});
+document.addEventListener('submit',e=>{if(e.target.id==='chatform'){e.preventDefault();const i=$('#chatin');say(i.value);$('#chatin')?.focus()}});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id&&t.id.startsWith('v_')){const p=cur('pharmacist');if(!p)return;const v={sys:$('#v_sys').value,dia:$('#v_dia').value,sug:$('#v_sug').value,type:$('#v_type').value,wt:$('#v_wt').value,notes:$('#v_notes').value.slice(0,500)};S.vd[p.id]=v;if(t.id!=='v_notes')$('#valerts').innerHTML=alertsHTML(v);return}
+ const k=t.dataset.d;if(!k)return;const p=cur('doctor');if(!p)return;
+ if(k==='ack'){p.flags[+t.dataset.i].ack=t.checked;if(t.checked)log('doctor','Acknowledged reviewer flag',p.id)}
+ else{const d=draft(p);if(k==='m'){const m=d.meds[+t.dataset.i];m[t.dataset.k]=t.type==='checkbox'?t.checked:t.value.slice(0,40)}else if(k==='confirm')d.confirm=t.checked;else d[k]=t.value.slice(0,300)}
+ const miss=missing(p),n=$('#signneed'),sb=document.querySelector('[data-act=sign]');if(n)n.textContent=miss.length?'To sign: '+miss.join(' · '):'';if(sb)sb.disabled=!!miss.length});
+init();
+const h=location.hash.slice(1);if(ROLES.some(r=>r.k===h))S.role=h;
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(ROLES.some(r=>r.k===k)&&k!==S.role){S.role=k;render()}});
+render();
+}
+</script>
+</body>
+</html>

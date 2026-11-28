@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buy vs Rent Simulator (Rs)</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b2330;--mu:#5d6878;--bd:#dde1e8;--c1:#c2410c;--c2:#0f766e;--c3:#7c3aed;--c4:#2563eb;--ok:#166534;--okb:#dcfce7;--wn:#92400e;--wnb:#fef3c7;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141b;--card:#18202b;--tx:#e7ebf1;--mu:#9aa6b8;--bd:#2b3646;--c1:#fb923c;--c2:#2dd4bf;--c3:#a78bfa;--c4:#60a5fa;--ok:#86efac;--okb:#14351f;--wn:#fcd34d;--wnb:#3a2d0b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f141b;--card:#18202b;--tx:#e7ebf1;--mu:#9aa6b8;--bd:#2b3646;--c1:#fb923c;--c2:#2dd4bf;--c3:#a78bfa;--c4:#60a5fa;--ok:#86efac;--okb:#14351f;--wn:#fcd34d;--wnb:#3a2d0b;color-scheme:dark}
+html,body{height:auto}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0}
+.sub{color:var(--mu);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+.f{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+.f label{flex:1;font-size:13px}
+.f input{width:120px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.k{border:1px solid var(--bd);border-radius:10px;padding:10px;border-left-width:5px}
+.k b{display:block;font-size:20px}.k span{font-size:12px;color:var(--mu)}
+.banner{padding:10px 12px;border-radius:10px;background:var(--okb);color:var(--ok);margin-bottom:12px;font-weight:600}
+.warn{padding:8px 10px;border-radius:8px;background:var(--wnb);color:var(--wn);margin:8px 0;font-size:13px;display:none}
+.note{font-size:12px;color:var(--mu)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:520px}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--bd)}th:first-child,td:first-child{text-align:left}
+svg{width:100%;height:auto;display:block}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin-top:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
+button{padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);cursor:pointer;font:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Buy vs Rent Simulator</h1>
+<p class="sub">Compare buying a flat with a loan against renting and investing the difference. All amounts in Rs. Change any input and results update instantly.</p>
+<div class="grid">
+<div>
+<div id="inputs"></div>
+<div class="warn" id="warn"></div>
+</div>
+<div>
+<div class="card"><div class="banner" id="banner"></div><div class="kpis" id="kpis"></div></div>
+<div class="card"><h2 id="ct">Net worth over time</h2><svg id="chart" viewBox="0 0 700 320"></svg><div class="lg" id="legend"></div>
+<div class="row"><label><input type="checkbox" id="real"> Show in today’s rupees (adjust for inflation)</label></div></div>
+<div class="card"><h2>Key numbers</h2><div id="facts" class="note" style="font-size:14px;color:var(--tx)"></div></div>
+<div class="card"><h2>Year by year</h2><div class="scroll"><table id="tbl"></table></div></div>
+<div class="card note">Simplified model: monthly compounding, one fixed budget per month (the higher of EMI + upkeep or rent), with the cheaper option investing the difference. No tax, zakat or inflation-linked loan changes are modelled. Returns are assumptions, not predictions; test low and high cases. Not financial advice.</div>
+</div>
+</div>
+</div>
+<script>
+const FIELDS=[
+["Property & loan",[
+["price","Flat price (Rs)",20000000],["loan","Loan amount (Rs)",15000000],["down","Your own cash put in (Rs)",5000000],
+["rate","Loan interest % / yr",8],["tenure","Loan tenure (years)",20],["buyCost","Buying costs % (registration etc.)",4],
+["sellCost","Selling costs %",2],["maint","Yearly upkeep % of flat value",0.5],["appr","Flat appreciation % / yr",8]]],
+["Renting",[["rent","Monthly rent today (Rs)",45000],["rentG","Rent increase % / yr",8]]],
+["Where the saved money goes",[["mf","Mutual funds return % / yr",12],["land","Land appreciation % / yr",10],["mix","Mixed option: % in mutual funds",50]]],
+["Time & inflation",[["years","Horizon (years)",20],["infl","Inflation % / yr",9]]]];
+const COL=["var(--c1)","var(--c2)","var(--c3)","var(--c4)"];
+const NAMES=["Buy the flat","Rent + Mutual funds","Rent + Land","Rent + Mixed"];
+const $=id=>document.getElementById(id);
+function fmt(x){const a=Math.abs(x),s=x<0?"-":"";if(a>=1e7)return s+"Rs "+(a/1e7).toFixed(2)+" Cr";if(a>=1e5)return s+"Rs "+(a/1e5).toFixed(2)+" Lac";return s+"Rs "+Math.round(a).toLocaleString("en-US")}
+(function build(){let h="";for(const[g,fs]of FIELDS){h+=`<div class="card"><h2>${g}</h2>`;for(const[id,l,v]of fs)h+=`<div class="f"><label for="${id}">${l}</label><input id="${id}" type="number" step="any" value="${v}"></div>`;h+="</div>"}
+h+=`<div class="row"><button id="rs">Reset to defaults</button></div>`;$("inputs").innerHTML=h;
+document.querySelectorAll("#inputs input").forEach(e=>e.addEventListener("input",run));
+$("real").addEventListener("change",run);
+$("rs").onclick=()=>{FIELDS.forEach(([g,fs])=>fs.forEach(([id,l,v])=>$(id).value=v));run()}})();
+function P(){const p={};FIELDS.forEach(([g,fs])=>fs.forEach(([id])=>p[id]=parseFloat($(id).value)||0));return p}
+function sim(p){
+const N=Math.max(1,Math.round(p.years*12)),T=Math.round(p.tenure*12),r=p.rate/1200;
+const emi=T>0?(r>0?p.loan*r/(1-Math.pow(1+r,-T)):p.loan/T):0;
+const g=Math.pow(1+p.appr/100,1/12),fm=Math.pow(1+p.mf/100,1/12),fl=Math.pow(1+p.land/100,1/12);
+const m=Math.min(1,Math.max(0,p.mix/100)),bc=1-p.buyCost/100,sc=1-p.sellCost/100;
+let bal=p.loan,val=p.price,bInv=0,mf=0,ld=0,xm=0,xl=0,paidEmi=0,paidRent=0;
+const init=p.down+p.price*p.buyCost/100;
+mf=init;ld=init*bc;xm=init*m;xl=init*(1-m)*bc;
+const rows=[];
+const snap=y=>rows.push({y,buy:val*sc-bal+bInv,mf:mf,land:ld*sc,mix:xm+xl*sc,val,bal});
+snap(0);
+for(let t=1;t<=N;t++){
+const rentT=p.rent*Math.pow(1+p.rentG/100,Math.floor((t-1)/12));
+let pay=0;if(t<=T&&bal>0){const i=bal*r;pay=emi;bal=Math.max(0,bal-(emi-i))}
+const upkeep=val*p.maint/1200;const bCost=pay+upkeep;
+const budget=Math.max(bCost,rentT);
+paidEmi+=pay;paidRent+=rentT;
+val*=g;bInv*=fm;mf*=fm;ld*=fl;xm*=fm;xl*=fl;
+bInv+=budget-bCost;const c=budget-rentT;
+mf+=c;ld+=c*bc;xm+=c*m;xl+=c*(1-m)*bc;
+if(t%12===0)snap(t/12)}
+return{rows,emi,paidEmi,paidRent,init}}
+function breakeven(p){let lo=-10,hi=40;const f=a=>{const q={...p,appr:a};const s=sim(q).rows.at(-1);return s.buy-s.mf};
+if(f(hi)<0)return null;if(f(lo)>0)return lo;for(let i=0;i<40;i++){const mid=(lo+hi)/2;f(mid)>0?hi=mid:lo=mid}return(lo+hi)/2}
+function run(){
+const p=P(),s=sim(p),rows=s.rows,real=$("real").checked;
+const adj=(v,y)=>real?v/Math.pow(1+p.infl/100,y):v;
+const last=rows.at(-1),keys=["buy","mf","land","mix"];
+const fin=keys.map(k=>adj(last[k],last.y));
+const best=fin.indexOf(Math.max(...fin));
+const sorted=[...fin].sort((a,b)=>b-a);
+$("banner").textContent=`After ${p.years} years, "${NAMES[best]}" comes out ahead by ${fmt(sorted[0]-sorted[1])} over the next best option${real?" (today’s rupees)":""}.`;
+$("kpis").innerHTML=keys.map((k,i)=>`<div class="k" style="border-left-color:${COL[i]}"><span>${NAMES[i]}</span><b>${fmt(fin[i])}</b></div>`).join("");
+$("ct").textContent="Net worth over time"+(real?" (today’s rupees)":"");
+$("legend").innerHTML=NAMES.map((n,i)=>`<span><i style="background:${COL[i]}"></i>${n}</span>`).join("");
+// chart
+const W=700,H=320,L=70,R=12,Tp=12,B=28;
+let mx=0,mn=0;rows.forEach(r=>keys.forEach(k=>{const v=adj(r[k],r.y);mx=Math.max(mx,v);mn=Math.min(mn,v)}));
+if(mx===mn)mx=mn+1;
+const X=y=>L+(W-L-R)*y/Math.max(1,p.years),Y=v=>Tp+(H-Tp-B)*(1-(v-mn)/(mx-mn));
+let sv="";
+for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,y=Y(v);sv+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--bd)"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mu)">${fmt(v).replace("Rs ","")}</text>`}
+const step=Math.max(1,Math.ceil(p.years/10));
+for(let y=0;y<=p.years;y+=step)sv+=`<text x="${X(y)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${y}y</text>`;
+keys.forEach((k,i)=>{sv+=`<polyline fill="none" stroke="${COL[i]}" stroke-width="2.5" points="${rows.map(r=>X(r.y)+","+Y(adj(r[k],r.y))).join(" ")}"/>`});
+$("chart").innerHTML=sv;
+// facts
+const be=breakeven(p);
+const r0=p.rent,upk=p.price*p.maint/100/12;
+$("facts").innerHTML=[
+`Monthly EMI: <b>${fmt(s.emi)}</b> vs starting rent <b>${fmt(r0)}</b> (extra upkeep on the flat is about ${fmt(upk)} / month).`,
+`Starting monthly gap that renting frees up for investing: <b>${fmt(s.emi+upk-r0)}</b>.`,
+`Opening cash to invest if you rent (down payment + buying costs): <b>${fmt(s.init)}</b>.`,
+`Total EMI paid over the horizon: <b>${fmt(s.paidEmi)}</b>. Total rent paid: <b>${fmt(s.paidRent)}</b>.`,
+`Flat value at the end: <b>${fmt(last.val)}</b>; loan still owed: <b>${fmt(last.bal)}</b>.`,
+`Rental yield today: <b>${(p.rent*12/p.price*100).toFixed(2)}%</b> of flat price per year.`,
+be===null?`Even at 40% yearly appreciation the flat does not beat mutual funds here.`:`Break-even: the flat must appreciate about <b>${be.toFixed(1)}% / year</b> to match "Rent + Mutual funds".`].map(x=>`<p style="margin:4px 0">${x}</p>`).join("");
+// warn
+const w=$("warn");const msgs=[];
+if(p.loan>p.price)msgs.push(`Loan (${fmt(p.loan)}) is larger than the flat price (${fmt(p.price)}). The simulation still charges EMI on the full loan, but the extra ${fmt(p.loan-p.price)} is not counted as cash you can invest. Lower the loan if you meant otherwise.`);
+if(p.down>0&&p.loan+p.down<p.price)msgs.push("Loan plus your cash is less than the flat price.");
+w.style.display=msgs.length?"block":"none";w.textContent=msgs.join(" ");
+// table
+let t=`<tr><th>Year</th>${NAMES.map(n=>`<th>${n}</th>`).join("")}</tr>`;
+rows.forEach(r=>{if(r.y===0)return;t+=`<tr><td>${r.y}</td>${keys.map(k=>`<td>${fmt(adj(r[k],r.y))}</td>`).join("")}</tr>`});
+$("tbl").innerHTML=t}
+run();
+</script>
+</body>
+</html>
